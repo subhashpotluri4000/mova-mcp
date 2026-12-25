@@ -1,0 +1,13 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
+coverage/
+
+# Passwords and keys: every .env file stays off GitHub, except the empty example
+.env*
+!.env.example
+
+# Written again by "next dev" every time
+AGENTS.md
