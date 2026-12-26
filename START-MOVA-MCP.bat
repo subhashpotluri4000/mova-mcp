@@ -23,6 +23,6 @@ if not exist "node_modules" (
   )
 )
 echo.
-echo Starting. When you see "Ready", leave this window open and double-click CHECK-PHASE-1.bat
+echo Starting. When you see "Ready", leave this window open and double-click CHECK.bat
 call npm run dev
 pause

@@ -1,6 +1,6 @@
 {
   "name": "mova-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "token": "node scripts/token.mjs",
-    "check": "node scripts/check-phase-1.mjs",
+    "check": "node scripts/check.mjs",
     "lint": "oxlint --deny-warnings src scripts test"
   },
   "dependencies": {

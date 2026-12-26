@@ -1,5 +1,5 @@
 @echo off
-title MOVA MCP - Phase 1 check
+title MOVA MCP - check
 cd /d "%~dp0"
 call npm run check
 echo.

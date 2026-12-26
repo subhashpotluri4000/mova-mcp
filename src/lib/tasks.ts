@@ -1,14 +1,15 @@
+import { daysBetween } from './dates'
 import type { Database } from './supabase'
 
 export const STATUSES = ['BACKLOG', 'IN_PROGRESS', 'CODE_REVIEW', 'UAT', 'DONE'] as const
 export const STAGES = ['PLANNED', 'IN_PROGRESS', 'READY_FOR_REVIEW', 'APPROVED'] as const
 export const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const
 export const TAGS = ['FEATURE', 'BUG', 'HOTFIX', 'CHORE'] as const
-type Status = (typeof STATUSES)[number]
-type Stage = (typeof STAGES)[number]
+export type Status = (typeof STATUSES)[number]
+export type Stage = (typeof STAGES)[number]
 
 // Same mapping as MOVA's client portal: clients never see internal statuses.
-const STAGE_OF: Record<Status, Stage> = {
+export const STAGE_OF: Record<Status, Stage> = {
   BACKLOG: 'PLANNED',
   IN_PROGRESS: 'IN_PROGRESS',
   CODE_REVIEW: 'IN_PROGRESS',
@@ -51,7 +52,8 @@ export function selectTasks(db: Database, isClient: boolean) {
 const PREVIEW = 500
 const preview = (text = '') => (text.length > PREVIEW ? `${text.slice(0, PREVIEW)}… (shortened)` : text)
 
-export function showTask(t: TaskRow, isClient: boolean, today: string) {
+export function showTask(t: TaskRow, isClient: boolean, today: string, full = false) {
+  const text = full ? (long = '') => long : preview
   const common = {
     key: t.key,
     title: t.title,
@@ -60,7 +62,7 @@ export function showTask(t: TaskRow, isClient: boolean, today: string) {
     due_date: t.due_date,
     days_overdue: daysOverdue(t, today),
   }
-  if (isClient) return { ...common, stage: STAGE_OF[t.status], description: preview(t.client_description) }
+  if (isClient) return { ...common, stage: STAGE_OF[t.status], description: text(t.client_description) }
   return {
     ...common,
     status: t.status,
@@ -69,19 +71,15 @@ export function showTask(t: TaskRow, isClient: boolean, today: string) {
     assignee: t.assignee?.name ?? (t.assignee_id ? 'Someone outside this project' : null),
     estimated_hours: t.estimated_hours,
     visible_to_client: t.is_visible_to_client,
-    description: preview(t.description),
+    description: text(t.description),
   }
 }
 
 /** Same rule as MOVA's board: past its due date and not done. */
-function daysOverdue(t: TaskRow, today: string) {
+export function daysOverdue(t: { due_date: string | null; status: Status }, today: string) {
   if (!t.due_date || t.status === 'DONE') return 0
-  return Math.max(0, Math.round((Date.parse(today) - Date.parse(t.due_date)) / 86_400_000))
+  return Math.max(0, daysBetween(t.due_date, today))
 }
-
-export const todayIn = (timeZone: string, now = new Date()) =>
-  // en-CA writes dates as yyyy-mm-dd.
-  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
 
 /** Makes typed words safe as a "contains" search: % and _ lose their wildcard meaning. */
 export function containsPattern(words: string) {

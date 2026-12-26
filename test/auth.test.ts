@@ -3,7 +3,10 @@ import { PUBLIC_KEY, startFakeSupabase, tokenFor, USERS } from './fake-supabase'
 import { rawCall } from './mcp'
 import { settings } from '../src/lib/env'
 
-const TOOLS = ['whoami', 'list_projects', 'search_tasks', 'whats_overdue']
+const TOOLS = [
+  'whoami', 'list_projects', 'search_tasks', 'whats_overdue', 'project_summary', 'get_task',
+  'sprint_summary', 'time_report', 'read_chat', 'my_notifications',
+]
 let supabase: Awaited<ReturnType<typeof startFakeSupabase>>
 
 beforeAll(async () => {
