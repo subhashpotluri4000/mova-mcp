@@ -47,3 +47,24 @@ form button { margin-top: 24px; }
 .apps small { display: block; }
 .apps button { width: auto; padding: 0 16px; }
 @media (max-width: 420px) { .card { padding: 24px 20px; } }
+
+/* Approvals */
+.card:has(.wide) { max-width: 720px; }
+.draft { margin: 20px 0; padding: 20px; border: 1px solid var(--border); border-radius: 12px; }
+.draft h2 { margin: 0; font-size: 1.125rem; overflow-wrap: anywhere; }
+small { color: var(--quiet); font-size: 0.875rem; }
+dl { margin: 16px 0; display: grid; gap: 10px; }
+dl > div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; }
+dt { color: var(--quiet); }
+/* Shown whole and as typed: people must see everything they approve. */
+dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+del { color: var(--quiet); }
+.note { margin: 0 0 8px; }
+.done { color: var(--green); }
+.rows { list-style: none; padding: 0; }
+.rows li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--border); color: var(--text); }
+.rows span { min-width: 0; overflow-wrap: anywhere; }
+.rows span small { display: block; }
+.rows li > small { flex: none; }
+p:empty { margin: 0; }
+@media (max-width: 420px) { dl > div { grid-template-columns: 1fr; gap: 0; } }

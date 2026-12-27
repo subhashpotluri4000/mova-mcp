@@ -2,12 +2,17 @@
 -- Tables, functions and rules were copied from the live project on 2026-12-25 and 2026-12-26. Never run this on MOVA.
 create role anon nologin;
 create role authenticated nologin;
+create role service_role nologin bypassrls;
 create role authenticator login noinherit password 'local-test-only';
-grant anon, authenticated to authenticator;
+grant anon, authenticated, service_role to authenticator;
+
+-- Supabase hands every new table and function to these roles by default, so the tests do too.
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 
 create schema auth;
 create schema private;
-grant usage on schema auth, private, public to anon, authenticated;
+grant usage on schema auth, private, public to anon, authenticated, service_role;
 create function auth.uid() returns uuid language sql stable as
   $$ select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid $$;
 
@@ -37,7 +42,11 @@ create table public.tasks (
   assignee_id uuid constraint tasks_assignee_id_fkey references public.profiles,
   sprint_id uuid constraint tasks_sprint_fk references public.sprints,
   estimated_hours numeric, due_date date, created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(), approved_at timestamptz, pr_url text, unique (project_id, key));
+  updated_at timestamptz not null default now(), approved_at timestamptz, pr_url text, unique (project_id, key),
+  check (char_length(btrim(title)) between 3 and 120), check (char_length(description) <= 4000),
+  check (char_length(client_description) <= 1000), check (estimated_hours >= 0),
+  check (status in ('BACKLOG', 'IN_PROGRESS', 'CODE_REVIEW', 'UAT', 'DONE')),
+  check (priority in ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')), check (tag in ('FEATURE', 'BUG', 'HOTFIX', 'CHORE')));
 create table public.activity (
   id uuid primary key default gen_random_uuid(), project_id uuid not null references public.projects,
   actor_id uuid default auth.uid() constraint activity_actor_id_fkey references public.profiles,
@@ -117,6 +126,8 @@ create policy "see my projects" on public.projects for select to authenticated u
 create policy "see members of my projects" on public.project_members for select to authenticated using (is_admin() or private.is_project_member(project_id));
 create policy "see my tasks" on public.tasks for select to authenticated using
   (is_admin() or (private.is_project_member(project_id) and (private.my_role() <> 'CLIENT' or is_visible_to_client)));
+-- MOVA took these back and granted column by column (see writes.sql).
+revoke all on all tables in schema public from anon, authenticated;
 grant select on public.profiles to authenticated;
 grant select on public.projects, public.project_members, public.tasks to anon, authenticated;
 create policy "staff see sprints" on public.sprints for select to authenticated using

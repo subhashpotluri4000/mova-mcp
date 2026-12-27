@@ -50,16 +50,17 @@ export function Consent({ settings, requestId }: { settings: Settings; requestId
   }
   return (
     <section aria-live="polite">
-      <h1>Let {asking.app} read your MOVA?</h1>
+      <h1>Let {asking.app} use your MOVA?</h1>
       <p>Signed in as <strong>{asking.email}</strong></p>
       <h2>It can</h2>
       <ul>
         <li>Read the projects, tasks, sprints, time, messages and notifications you can see</li>
         <li>See your name and email</li>
+        <li>Draft changes, which wait for you on the Approvals page</li>
       </ul>
       <h2>It can’t</h2>
       <ul>
-        <li>Change, add or delete anything in MOVA</li>
+        <li>Change, add, send or delete anything in MOVA by itself</li>
         <li>See your password or change your account</li>
       </ul>
       <h2>You’ll go back to <strong>{asking.goesTo}</strong></h2>

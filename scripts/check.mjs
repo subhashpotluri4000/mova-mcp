@@ -9,6 +9,7 @@ const ZONE = 'Asia/Kolkata'
 const TOOLS = [
   'whoami', 'list_projects', 'search_tasks', 'whats_overdue', 'project_summary', 'get_task',
   'sprint_summary', 'time_report', 'read_chat', 'my_notifications',
+  'propose_create_task', 'propose_update_task', 'propose_log_time', 'propose_chat_message', 'propose_client_decision', 'my_proposals',
 ]
 const INTERNAL = /"(priority|tag|assignee|estimated_hours|logged_hours|visible_to_client|by_status|active_sprint|pull_request)"|CODE_REVIEW/
 const DEM = { project: 'DEM' }
@@ -100,10 +101,10 @@ async function main() {
   const [[, dev, devRows], [, client, clientRows]] = people
 
   for (const [label, token] of [['no token', undefined], ['a forged token', forge(tokens.dev)]]) {
-    await check(`With ${label}, all 10 tools are refused`, async () =>
+    await check(`With ${label}, all ${TOOLS.length} tools are refused`, async () =>
       same('answers', await Promise.all(TOOLS.map((t) => rawStatus(t, token))), TOOLS.map(() => 401)))
   }
-  await check('The server offers exactly 10 tools and 2 prompts', async () =>
+  await check(`The server offers exactly ${TOOLS.length} tools and 2 prompts`, async () =>
     same('tools and prompts', [(await dev.client.listTools()).tools.map((t) => t.name), (await dev.client.listPrompts()).prompts.length], [TOOLS, 2]))
 
   for (const [who, me, db, role] of people) {

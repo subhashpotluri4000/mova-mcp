@@ -46,12 +46,12 @@ ${FACTS}`,
     'project',
     new ResourceTemplate('mova://project/{key}', { list: undefined }),
     { title: 'MOVA project', description: 'The same summary as project_summary, e.g. mova://project/DEM', ...text },
-    (uri, { key }, ctx) => readResource(uri, ctx.http?.authInfo, (me) => projectSummary(me, projectKey.parse(key))),
+    (uri, { key }, ctx) => readResource(uri, ctx, { project: String(key) }, (me) => projectSummary(me, projectKey.parse(key))),
   )
   server.registerResource(
     'task',
     new ResourceTemplate('mova://task/{key}', { list: undefined }),
     { title: 'MOVA task', description: 'The same details as get_task, e.g. mova://task/DEM-3', ...text },
-    (uri, { key }, ctx) => readResource(uri, ctx.http?.authInfo, (me) => taskDetails(me, taskKey.parse(key))),
+    (uri, { key }, ctx) => readResource(uri, ctx, { task: String(key) }, (me) => taskDetails(me, taskKey.parse(key))),
   )
 }

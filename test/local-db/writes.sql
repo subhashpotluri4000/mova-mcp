@@ -6,6 +6,7 @@ create table public.chat_reads (
   user_id uuid not null default auth.uid() references public.profiles, conversation_id text not null,
   last_read_at timestamptz not null default now(), primary key (user_id, conversation_id));
 alter table public.chat_reads enable row level security;
+revoke all on public.chat_reads from anon, authenticated;
 grant select on public.chat_reads to authenticated;
 
 CREATE OR REPLACE FUNCTION private.can_post_chat(p_kind text, p_project uuid, p_a uuid, p_b uuid)

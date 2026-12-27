@@ -24,13 +24,14 @@ describe.skipIf(!program)('tools, with MOVA’s row security', () => {
     postgrest.stop()
   })
 
-  it('offers exactly the 10 reading tools, marked read-only', async () => {
+  it('offers exactly 11 reading tools and 5 drafting tools, marked as such', async () => {
     const { tools } = await as.dev.client.listTools()
     expect(tools.map((t) => t.name)).toEqual([
       'whoami', 'list_projects', 'search_tasks', 'whats_overdue', 'project_summary', 'get_task',
       'sprint_summary', 'time_report', 'read_chat', 'my_notifications',
+      'propose_create_task', 'propose_update_task', 'propose_log_time', 'propose_chat_message', 'propose_client_decision', 'my_proposals',
     ])
-    expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true)
+    expect(tools.filter((t) => !t.annotations?.readOnlyHint).map((t) => t.name)).toEqual(tools.map((t) => t.name).filter((n) => n.startsWith('propose_')))
   })
 
   it('whoami gives the right role and projects', async () => {
@@ -297,7 +298,7 @@ describe('when the database fails', () => {
     const { connect: freshConnect } = await import('./mcp')
     const token = await tokenFor(broken.url, USERS.dev)
     const answer = await (await freshConnect(token)).text('whoami')
-    expect(answer).toEqual({ isError: true, text: 'MOVA could not be read just now. Please try again.' })
+    expect(answer).toEqual({ isError: true, text: 'MOVA could not be reached just now. Please try again.' })
     expect(JSON.stringify(log.mock.calls)).not.toContain(token)
     await broken.stop()
   })

@@ -159,7 +159,7 @@ export function registerTeamTools(server: McpServer) {
       }),
       annotations: readOnly,
     },
-    (f, ctx) => runTool('sprint_summary', ctx.http?.authInfo, (me) => sprintSummary(me, f.project, f.sprint)),
+    (f, ctx) => runTool('sprint_summary', ctx, f, (me) => sprintSummary(me, f.project, f.sprint)),
   )
   server.registerTool(
     'time_report',
@@ -174,6 +174,6 @@ export function registerTeamTools(server: McpServer) {
       }),
       annotations: readOnly,
     },
-    (f, ctx) => runTool('time_report', ctx.http?.authInfo, (me) => timeReport(me, f)),
+    (f, ctx) => runTool('time_report', ctx, f, (me) => timeReport(me, f)),
   )
 }

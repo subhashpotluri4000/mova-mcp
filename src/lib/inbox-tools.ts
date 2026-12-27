@@ -70,7 +70,7 @@ export function registerInboxTools(server: McpServer) {
       }),
       annotations: readOnly,
     },
-    (f, ctx) => runTool('read_chat', ctx.http?.authInfo, (me) => readChat(me, f)),
+    (f, ctx) => runTool('read_chat', ctx, f, (me) => readChat(me, f)),
   )
   server.registerTool(
     'my_notifications',
@@ -80,6 +80,6 @@ export function registerInboxTools(server: McpServer) {
       inputSchema: z.strictObject({ include_read: z.boolean().default(false), limit: pageSize }),
       annotations: readOnly,
     },
-    (f, ctx) => runTool('my_notifications', ctx.http?.authInfo, (me) => notifications(me, f)),
+    (f, ctx) => runTool('my_notifications', ctx, {}, (me) => notifications(me, f)),
   )
 }

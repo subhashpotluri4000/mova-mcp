@@ -26,7 +26,7 @@ export function registerTaskTools(server: McpServer) {
       annotations: readOnly,
     },
     (_input, ctx) =>
-      runTool('whoami', ctx.http?.authInfo, async (me) => {
+      runTool('whoami', ctx, {}, async (me) => {
         const memberships = rows(
           await me.db
             .from('project_members')
@@ -50,7 +50,7 @@ export function registerTaskTools(server: McpServer) {
       annotations: readOnly,
     },
     (_input, ctx) =>
-      runTool('list_projects', ctx.http?.authInfo, async (me) => {
+      runTool('list_projects', ctx, {}, async (me) => {
         type Count = [{ count: number }]
         const projects = rows(
           await me.db
@@ -96,7 +96,7 @@ export function registerTaskTools(server: McpServer) {
       annotations: readOnly,
     },
     (f, ctx) =>
-      runTool('search_tasks', ctx.http?.authInfo, async (me) => {
+      runTool('search_tasks', ctx, f, async (me) => {
         if (me.isClient && (f.status || f.priority || f.tag || f.assignee)) {
           throw new Refusal('Status, priority, tag and assignee are only for the project team. Use stage instead.')
         }
@@ -133,7 +133,7 @@ export function registerTaskTools(server: McpServer) {
       annotations: readOnly,
     },
     (f, ctx) =>
-      runTool('whats_overdue', ctx.http?.authInfo, async (me) => {
+      runTool('whats_overdue', ctx, f, async (me) => {
         let query = selectTasks(me.db, me.isClient).neq('status', 'DONE').lt('due_date', me.today)
         if (f.project) query = query.eq('project_id', (await findProject(me.db, f.project)).id)
         const result = await query.limit(f.limit)
@@ -154,7 +154,7 @@ export function registerTaskTools(server: McpServer) {
       }),
       annotations: readOnly,
     },
-    (f, ctx) => runTool('project_summary', ctx.http?.authInfo, (me) => projectSummary(me, f.project, f.since)),
+    (f, ctx) => runTool('project_summary', ctx, f, (me) => projectSummary(me, f.project, f.since)),
   )
 
   server.registerTool(
@@ -165,6 +165,6 @@ export function registerTaskTools(server: McpServer) {
       inputSchema: z.strictObject({ key: taskKey }),
       annotations: readOnly,
     },
-    (f, ctx) => runTool('get_task', ctx.http?.authInfo, (me) => taskDetails(me, f.key)),
+    (f, ctx) => runTool('get_task', ctx, f, (me) => taskDetails(me, f.key)),
   )
 }
