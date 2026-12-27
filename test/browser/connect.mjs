@@ -66,7 +66,7 @@ const srv = createServer(async (q, r) => {
   }
   if (p === '/auth/v1/oauth/authorize') {
     const id = 'az_' + randomUUID().replaceAll('-', '')
-    auths.set(id, { ...Object.fromEntries(u.searchParams) })
+    auths.set(id, Object.fromEntries(u.searchParams))
     return r.writeHead(302, { location: `${SITE}/oauth/consent?authorization_id=${id}` }).end()
   }
   if (p === '/auth/v1/oauth/token') {
@@ -333,7 +333,6 @@ try {
   await p4.screenshot({ path: join(SHOTS, '7-home.png') })
   ok('The home page stays put normally', !went)
   const p5 = await p4.context().newPage()
-  let hash
   await p5.route('https://mova-one-omega.vercel.app/**', (r) =>
     r.fulfill({ contentType: 'text/html', body: '<title>MOVA</title>' }),
   )
