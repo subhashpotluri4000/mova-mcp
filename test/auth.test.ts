@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PUBLIC_KEY, startFakeSupabase, tokenFor, USERS } from './fake-supabase'
 import { rawCall } from './mcp'
 import { settings } from '../src/lib/env'
+import { GET as directions } from '../src/app/.well-known/oauth-protected-resource/[[...path]]/route'
 
 const TOOLS = [
   'whoami', 'list_projects', 'search_tasks', 'whats_overdue', 'project_summary', 'get_task',
@@ -73,4 +74,17 @@ it('refuses everyone when Supabase’s signing keys cannot be reached, and never
   expect(JSON.stringify(log.mock.calls)).not.toContain(token)
   log.mockRestore()
   vi.stubEnv('SUPABASE_URL', supabase.url)
+})
+
+it('a refusal says where to sign in, and those directions name this server and MOVA', async () => {
+  const address = (await rawCall('whoami')).headers.get('www-authenticate')?.match(/resource_metadata="([^"]+)"/)?.[1]
+  expect(address).toBe('http://localhost/.well-known/oauth-protected-resource/api/mcp')
+  for (const url of [address!, 'http://localhost/.well-known/oauth-protected-resource']) {
+    expect(await directions(new Request(url)).json()).toMatchObject({
+      resource: 'http://localhost/api/mcp',
+      authorization_servers: [`${supabase.url}/auth/v1`],
+      scopes_supported: ['email'],
+    })
+  }
+  expect(directions(new Request('http://localhost/.well-known/oauth-protected-resource/other')).status).toBe(404)
 })

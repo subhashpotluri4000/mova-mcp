@@ -2,6 +2,7 @@
 // real PostgREST (the same data API Supabase runs) when one is available.
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
+import { Readable } from 'node:stream'
 import { exportJWK, generateKeyPair, SignJWT, type JWTPayload } from 'jose'
 
 export const PUBLIC_KEY = 'sb_publishable_test'
@@ -46,9 +47,10 @@ export async function startFakeSupabase(postgrest?: string, passwords: Record<st
     }
     if (path.startsWith('/rest/v1/') && postgrest) {
       const headers = Object.fromEntries(
-        Object.entries(req.headers).filter(([k, v]) => typeof v === 'string' && !['host', 'connection'].includes(k)),
+        Object.entries(req.headers).filter(([k, v]) => typeof v === 'string' && !['host', 'connection', 'content-length', 'transfer-encoding'].includes(k)),
       ) as Record<string, string>
-      const answer = await fetch(postgrest + path.slice('/rest/v1'.length), { method: req.method, headers })
+      const body = req.method === 'POST' ? await new Response(Readable.toWeb(req) as BodyInit).text() : undefined
+      const answer = await fetch(postgrest + path.slice('/rest/v1'.length), { method: req.method, headers, body })
       const range = answer.headers.get('content-range')
       res.writeHead(answer.status, { 'content-type': 'application/json', ...(range && { 'content-range': range }) })
       return res.end(await answer.text())
@@ -63,11 +65,11 @@ export async function startFakeSupabase(postgrest?: string, passwords: Record<st
 }
 
 /** Starts PostgREST against the local test database, trusting this run's signing key. */
-export async function startPostgrest(program: string, port = 55433) {
+export async function startPostgrest(program: string, port = 55433, database = 'mova_test') {
   const child = spawn(program, [], {
     env: {
       NODE_ENV: 'test',
-      PGRST_DB_URI: 'postgres://authenticator:local-test-only@127.0.0.1:55432/mova_test',
+      PGRST_DB_URI: `postgres://authenticator:local-test-only@127.0.0.1:55432/${database}`,
       PGRST_DB_SCHEMAS: 'public',
       PGRST_DB_ANON_ROLE: 'anon',
       PGRST_SERVER_HOST: '127.0.0.1',

@@ -2,7 +2,7 @@
 
 Lets an AI app such as Claude read [MOVA](https://mova-one-omega.vercel.app) projects and tasks as the person who signed in, with exactly the access they have in MOVA. MOVA is a project tracker for software teams and their clients.
 
-**Status:** Phase 2 of 6. All ten reading tools run locally. Sign-in through the AI app, drafted changes with approval, the audit log and the live deploy come later.
+**Status:** Phase 3 of 6. Ten reading tools, with sign-in from the AI app. Drafted changes with approval and the audit log come later.
 
 ## Tools
 
@@ -23,10 +23,24 @@ Two ready-made prompts, `standup` and `sprint_review`, and two resources, `mova:
 
 ## How access works
 
+An AI app connects to `/api/mcp`, is told to sign in through MOVA's Supabase project (OAuth 2.1), and opens `/oauth/consent` on this site. The person signs in there and presses Allow or Deny. `/apps` lists connected apps and disconnects them.
+
 1. Every request needs a valid MOVA sign-in token. Missing, expired, forged or changed tokens are refused before any tool runs.
 2. The database is queried with that same token, so MOVA's row security decides what comes back. The server has no master key and refuses to start a request with one.
 3. Row security hides whole tasks, not single fields. For clients, the server also leaves out internal descriptions, status, priority, tag and assignee, and shows MOVA's four client stages instead. Team members other than the project lead appear as "Project team", as in MOVA.
 4. Task text is returned as marked, quoted data, because it can contain anything, including text aimed at an AI.
+5. An AI app's token could also be used directly on MOVA's database, skipping this server. `database/ai-app-guard.sql` makes the database refuse every change made with such a token, including through database functions. It can still read what the person may read.
+6. Each person can ask 60 questions a minute. The count is kept in the database, so it holds however many copies of the server run.
+
+Not covered yet: a client's token used directly on the database can read the internal description of tasks the client can see. MOVA's site and this server both hide it; the fix belongs in MOVA. After disconnecting, an app can keep reading until its token runs out, at most an hour.
+
+## Setting up sign-in
+
+Order matters: the guard goes in before the OAuth server is switched on.
+
+1. Run `database/ai-app-guard.sql` on MOVA's Supabase project (`ai-app-guard-undo.sql` reverses it).
+2. Deploy this repo with `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` set.
+3. In Supabase, set the Site URL to this site, add MOVA's address to the redirect URLs, then turn on the OAuth server with the path `/oauth/consent` and dynamic client registration. The home page passes MOVA's own email links on to MOVA.
 
 ## Run it
 
@@ -46,6 +60,6 @@ To look around by hand: `npx @modelcontextprotocol/inspector`, then connect to t
 
 ## Tests
 
-`npm run lint` and `npm run typecheck` look for mistakes in the code. `npm test` runs the sign-in tests. The access tests need a local Postgres on port 55432 with a `mova_test` database loaded from `test/local-db/schema.sql` and `seed.sql`, and the path to [PostgREST](https://github.com/PostgREST/postgrest/releases) in `TEST_POSTGREST`. Without it they show as skipped.
+`npm run lint` and `npm run typecheck` look for mistakes in the code. `npm test` runs the sign-in tests. The access tests need a local Postgres on port 55432, filled by `test/local-db/setup.sh`, and the path to [PostgREST](https://github.com/PostgREST/postgrest/releases) in `TEST_POSTGREST`. Run the setup again before each run, because the guard tests change data. Without it they show as skipped. `test/browser/connect.mjs` runs the whole sign-in in a real browser; its first lines say what it needs.
 
 `demo/` holds the fictional data for MOVA's Demo Project, with a script that takes it out again. Neither runs by itself.

@@ -28,8 +28,14 @@ async function signedInPerson(auth: AuthInfo | undefined): Promise<Person> {
   // The route already refuses requests without a valid token. This keeps the tools safe on their own too.
   if (!auth || typeof id !== 'string') throw new Refusal('Sign in to MOVA first.')
   const db = databaseAs(auth.token)
-  const [profile] = rows(await db.from('profiles').select('name,email,role,title,company').eq('id', id).limit(1))
+  const [profiles, turn] = await Promise.all([
+    db.from('profiles').select('name,email,role,title,company').eq('id', id).limit(1),
+    db.rpc('mcp_take_turn'), // counts this question in the database, so the limit holds across all of Vercel's copies
+  ])
+  const [profile] = rows(profiles)
   if (!profile) throw new Refusal('This account has no MOVA profile.')
+  const wait = rows<number>(turn)
+  if (wait > 0) throw new Refusal(`That is a lot of questions in one minute. Wait ${wait} seconds, then try again.`)
   return { db, id, isClient: profile.role === 'CLIENT', today: todayIn(settings().timeZone), profile }
 }
 
